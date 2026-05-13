@@ -1,0 +1,84 @@
+#compdef xrandr-util
+
+_xrandr_util_lines() {
+	"$words[1]" current 2>/dev/null
+}
+
+_xrandr_util_outputs() {
+	local want="${1:-all}"
+	local -a outputs
+	local output conn geometry
+
+	outputs=()
+
+	while read -r output conn geometry; do
+		[[ -n "$output" ]] || continue
+
+		case "$want" in
+			connected)
+				[[ "$conn" == connected ]] || continue
+				;;
+			external-connected)
+				[[ "$conn" == connected ]] || continue
+				[[ "$output" == eDP* ]] && continue
+				;;
+			all) ;;
+		esac
+
+		outputs+=("$output")
+	done < <(_xrandr_util_lines)
+
+	if (( ${#outputs[@]} )); then
+		compadd -a outputs
+	else
+		return 1
+	fi
+}
+
+_xrandr_util() {
+	local -a commands sides
+
+	commands=(
+		daemon
+		refresh
+		off
+		move
+		current
+	)
+
+	sides=(
+		left
+		right
+	)
+
+	case "$CURRENT" in
+		2)
+			compadd -a commands
+			;;
+		3|5)
+			case "$words[2]" in
+				move)
+					_xrandr_util_outputs external-connected
+					;;
+				*)
+					return 1
+					;;
+			esac
+			;;
+		4)
+			case "$words[2]" in
+				move)
+					compadd -a sides
+					;;
+				*)
+					return 1
+					;;
+			esac
+			;;
+		*)
+			return 1
+			;;
+	esac
+}
+
+_xrandr_util "$@"

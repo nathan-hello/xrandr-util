@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+export HOME=/home/nate
+export DISPLAY=:0
+export XAUTHORITY=$HOME/.Xauthority
+
+exec chpst -u nate /usr/local/bin/xrandr-util daemon
