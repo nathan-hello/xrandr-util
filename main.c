@@ -197,16 +197,62 @@ static void save_state(void) {
 	free(path);
 }
 
+static int find_edp(
+	XRRScreenResources *res,
+	RROutput *output,
+	XRROutputInfo **out_info,
+	XRRCrtcInfo **crtc_info
+);
+
+static RRCrtc find_edp_crtc(XRRScreenResources *res) {
+	RROutput edp_output = None;
+	XRROutputInfo *edp_out = NULL;
+	XRRCrtcInfo *crtc = NULL;
+	RRCrtc edp_crtc;
+
+	if (!find_edp(res, &edp_output, &edp_out, &crtc)) {
+		return None;
+	}
+
+	(void)edp_output;
+
+	edp_crtc = edp_out->crtc;
+
+	XRRFreeOutputInfo(edp_out);
+	if (crtc) {
+		XRRFreeCrtcInfo(crtc);
+	}
+
+	return edp_crtc;
+}
+
 static RRCrtc first_available_crtc(
 	XRRScreenResources *res,
 	XRROutputInfo *out
 ) {
+	RRCrtc edp_crtc;
+	int i;
+
+	edp_crtc = find_edp_crtc(res);
+
 	if (out->ncrtc > 0) {
-		return out->crtcs[0];
+		for (i = 0; i < out->ncrtc; i++) {
+			if (out->crtcs[i] == edp_crtc) {
+				continue;
+			}
+
+			return out->crtcs[i];
+		}
 	}
 
 	if (res->ncrtc > 0) {
-		return res->crtcs[0];
+		for (i = 0; i < res->ncrtc; i++) {
+			if (res->crtcs[i] == edp_crtc) {
+				continue;
+			}
+
+			return res->crtcs[i];
+		}
 	}
 
 	return None;
@@ -411,6 +457,11 @@ static Status set_crtc(
 	int noutputs
 ) {
 	Status st;
+
+	if (crtc == find_edp_crtc(res)) {
+		fprintf(stderr, "refusing to mutate eDP crtc\n");
+		return 0;
+	}
 
 	st = XRRSetCrtcConfig(
 		dpy,
