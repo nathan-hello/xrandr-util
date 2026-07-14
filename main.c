@@ -120,7 +120,8 @@ static int get_outputs(struct output_state *states, int max_states) {
 	int i;
 	int n;
 
-	res = XRRGetScreenResourcesCurrent(dpy, root);
+	/* Hotplug output changes are not guaranteed to refresh Xlib's current cache. */
+	res = XRRGetScreenResources(dpy, root);
 	if (!res) {
 		return 0;
 	}
